@@ -2,6 +2,10 @@
 
 A responsive Angular student management dashboard built to demonstrate practical Angular skills in an interview.
 
+Live Project Link:
+https://itsmeankita.github.io/StudentVerse/?
+
+
 ## Features
 - Dashboard with student, attendance, and performance summaries
 - Add, edit, delete, search, and filter student records
