@@ -1,0 +1,72 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">S<span>+</span></div><div><strong>campus<span>flow</span></strong><small>STUDENT MANAGEMENT</small></div></div>
+    <div class="workspace-label">WORKSPACE</div>
+    <nav>
+      <button [class.active]="activeNav() === 'Overview'" (click)="navigate('Overview')"><span class="nav-icon">▦</span> Overview</button>
+      <button [class.active]="activeNav() === 'Students'" (click)="navigate('Students')"><span class="nav-icon">♙</span> Students <span class="nav-count">{{ students().length }}</span></button>
+      <button [class.active]="activeNav() === 'Attendance'" (click)="navigate('Attendance')"><span class="nav-icon">◷</span> Attendance</button>
+      <button [class.active]="activeNav() === 'Performance'" (click)="navigate('Performance')"><span class="nav-icon">↗</span> Performance</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="help-card"><div class="help-icon">✦</div><strong>Need a hand?</strong><p>Explore your student workspace and keep everything on track.</p><button (click)="notify('You are all set!')">Got it <span>→</span></button></div>
+      <div class="profile"><div class="profile-avatar">AD</div><div><strong>Admin Desk</strong><small>Administrator</small></div><span class="dots">•••</span></div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <b>{{ activeNav() }}</b></div><div class="top-actions"><span class="today">◷ &nbsp; Academic year 2026–27</span><button class="icon-button" title="Notifications" (click)="notify('You are all caught up!')">♧<i></i></button><div class="top-avatar">AD</div></div></header>
+    <section class="content">
+      @if (!selectedStudent()) {
+        <div class="page-heading"><div><div class="eyebrow">YOUR CAMPUS, IN CONTROL</div><h1>{{ activeNav() === 'Overview' ? 'Good morning, Admin' : activeNav() }}</h1><p>{{ activeNav() === 'Overview' ? 'Here’s what’s happening with your students today.' : 'Manage and keep track of your student records.' }}</p></div><button class="primary-button" (click)="openAdd()">＋ <span>Add student</span></button></div>
+        @if (activeNav() === 'Overview' || activeNav() === 'Performance' || activeNav() === 'Attendance') {
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span>Total students</span><span class="stat-icon purple">♙</span></div><div class="stat-number">{{ students().length }}<small> students</small></div><div class="stat-foot"><span class="trend">↗ Live</span> registered in your campus</div></article>
+            <article class="stat-card"><div class="stat-top"><span>Average attendance</span><span class="stat-icon green">◷</span></div><div class="stat-number">{{ averageAttendance() }}<small>%</small></div><div class="stat-foot"><span class="trend">Healthy</span> across all students</div></article>
+            <article class="stat-card"><div class="stat-top"><span>Average performance</span><span class="stat-icon orange">⌁</span></div><div class="stat-number">{{ averageMarks() }}<small>/100</small></div><div class="stat-foot"><span class="trend">On track</span> average marks</div></article>
+            <article class="stat-card"><div class="stat-top"><span>Need attention</span><span class="stat-icon red">!</span></div><div class="stat-number">{{ atRiskCount() }}<small> students</small></div><div class="stat-foot"><span class="risk-text">Below 75%</span> attendance</div></article>
+          </div>
+        }
+        @if (activeNav() === 'Overview') {
+          <div class="overview-grid">
+            <section class="panel attendance-panel"><div class="panel-heading"><div><h2>Attendance overview</h2><p>Class attendance at a glance</p></div><span class="period-pill">This semester⌄</span></div><div class="attendance-visual"><div class="ring" [style.--progress]="averageAttendance() + '%'"><div><strong>{{ averageAttendance() }}%</strong><small>Average</small></div></div><div class="legend"><div><i class="dot green-dot"></i><span>Good attendance</span><b>{{ students().length - atRiskCount() }}</b></div><div><i class="dot orange-dot"></i><span>Needs attention</span><b>{{ atRiskCount() }}</b></div><div><i class="dot gray-dot"></i><span>Total enrolled</span><b>{{ students().length }}</b></div></div></div></section>
+            <section class="panel focus-panel"><div class="panel-heading"><div><h2>Needs your attention</h2><p>Students below 75% attendance</p></div><span class="alert-badge">!</span></div>
+              @if (atRiskCount() === 0) { <div class="empty-state">✨ Everyone is on track!</div> }
+              @for (student of students(); track student.id) { @if (student.attendance < 75) { <div class="risk-student"><div class="student-avatar small" [style.background]="student.avatarColor">{{ initials(student.name) }}</div><div class="student-info"><strong>{{ student.name }}</strong><small>{{ student.course }}</small></div><b class="risk-percent">{{ student.attendance }}%</b></div> } }
+              <button class="text-button" (click)="navigate('Students')">View all students →</button>
+            </section>
+          </div>
+        }
+        <section class="panel table-panel">
+          <div class="panel-heading table-heading"><div><h2>{{ activeNav() === 'Performance' ? 'Student performance' : activeNav() === 'Attendance' ? 'Attendance register' : 'Student directory' }}</h2><p>{{ activeNav() === 'Overview' ? 'A quick look at your recently added students' : 'Search, filter and manage your student records' }}</p></div><div class="table-actions"><label class="search-box"><span>⌕</span><input [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" placeholder="Search students..."></label><select class="filter-select" [ngModel]="courseFilter()" (ngModelChange)="courseFilter.set($event)"><option>All courses</option>@for (course of courses; track course) {<option>{{ course }}</option>}</select><button class="export-button" (click)="exportCsv()">↓ <span>Export</span></button></div></div>
+          <div class="table-wrap"><table><thead><tr><th>STUDENT</th><th>COURSE</th><th>YEAR</th><th>ATTENDANCE</th><th>MARKS</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>
+            @for (student of filteredStudents(); track student.id) {
+              <tr><td><button class="student-cell" (click)="viewStudent(student)"><div class="student-avatar" [style.background]="student.avatarColor">{{ initials(student.name) }}</div><div class="student-info"><strong>{{ student.name }}</strong><small>#STU-{{ student.id }}</small></div></button></td><td>{{ student.course }}</td><td>{{ student.year }}</td><td><div class="attendance-cell"><div class="progress-track"><span [style.width]="student.attendance + '%'" [class.low]="student.attendance < 75"></span></div><b>{{ student.attendance }}%</b></div></td><td><span class="mark-pill">{{ student.marks }} <small>/ 100</small></span></td><td><span class="status" [class.at-risk]="student.attendance < 75"><i></i>{{ student.attendance < 75 ? 'At risk' : 'Active' }}</span></td><td><div class="row-actions"><button title="View student" (click)="viewStudent(student)">↗</button><button title="Edit student" (click)="openEdit(student)">✎</button><button title="Delete student" (click)="deleteStudent(student)">×</button></div></td></tr>
+            } @empty { <tr><td colspan="7"><div class="empty-state">No students found. Try a different search or add a student.</div></td></tr> }
+          </tbody></table></div>
+          <div class="table-footer"><span>Showing <b>{{ filteredStudents().length }}</b> of <b>{{ students().length }}</b> students</span><button class="text-button" (click)="resetDemo()">Reset demo data</button></div>
+        </section>
+        @if (activeNav() === 'Attendance') {
+          <div class="attendance-tip"> <b>Quick attendance:</b> Use the action buttons in each row to adjust a student's attendance by one percentage point. </div>
+        }
+      } @else {
+        <div class="detail-back"><button class="text-button" (click)="selectedStudent.set(null)">← Back to students</button></div>
+        <section class="panel detail-card"><div class="detail-hero"><div class="student-avatar large" [style.background]="selectedStudent()!.avatarColor">{{ initials(selectedStudent()!.name) }}</div><div><div class="eyebrow">STUDENT PROFILE · #STU-{{ selectedStudent()!.id }}</div><h1>{{ selectedStudent()!.name }}</h1><p>{{ selectedStudent()!.email }}</p></div><button class="secondary-button" (click)="openEdit(selectedStudent()!)">✎ Edit profile</button></div><div class="detail-metrics"><div><small>Course</small><b>{{ selectedStudent()!.course }}</b></div><div><small>Academic year</small><b>{{ selectedStudent()!.year }}</b></div><div><small>Attendance</small><b>{{ selectedStudent()!.attendance }}%</b></div><div><small>Marks</small><b>{{ selectedStudent()!.marks }}/100 · {{ grade(selectedStudent()!.marks) }}</b></div></div><div class="detail-note"><b>Student status</b><span class="status" [class.at-risk]="selectedStudent()!.attendance < 75"><i></i>{{ selectedStudent()!.attendance < 75 ? 'At risk' : 'Active' }}</span><p>{{ selectedStudent()!.attendance < 75 ? 'Attendance is below the 75% requirement. Follow up with this student.' : 'This student is currently meeting the attendance requirement.' }}</p></div></section>
+      }
+      <footer>© 2026 CampusFlow <span>Made for smarter campus management · <button (click)="notify('Smart Student Hub · Angular portfolio project')">About</button></span></footer>
+    </section>
+  </main>
+</div>
+
+@if (showModal()) {
+  <div class="modal-backdrop" (click)="closeModal()"><section class="modal" (click)="$event.stopPropagation()"><div class="modal-heading"><div><div class="eyebrow">STUDENT DIRECTORY</div><h2>{{ editingId() ? 'Edit student' : 'Add a new student' }}</h2><p>Enter the student details below.</p></div><button class="close-button" (click)="closeModal()">×</button></div>
+    <form (ngSubmit)="saveStudent()" #studentForm="ngForm">
+      <label>Full name<input name="name" [(ngModel)]="form.name" required minlength="2" placeholder="e.g. Priya Kumar"></label>
+      <label>Email address<input name="email" [(ngModel)]="form.email" required email type="email" placeholder="student@campus.edu"></label>
+      <div class="form-row"><label>Course<select name="course" [(ngModel)]="form.course">@for (course of courses; track course) {<option>{{ course }}</option>}</select></label><label>Academic year<select name="year" [(ngModel)]="form.year"><option>Year 1</option><option>Year 2</option><option>Year 3</option><option>Year 4</option></select></label></div>
+      <label>Marks <span class="range-value">{{ form.marks }}/100</span><input name="marks" type="range" min="0" max="100" [(ngModel)]="form.marks"></label>
+      <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeModal()">Cancel</button><button class="primary-button" type="submit" [disabled]="studentForm.invalid">{{ editingId() ? 'Save changes' : 'Add student' }}</button></div>
+    </form>
+  </section></div>
+}
+@if (toast()) { <div class="toast"><span>✓</span>{{ toast() }}</div> }
